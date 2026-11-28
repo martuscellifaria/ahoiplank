@@ -4,6 +4,7 @@
 #include "ProjectsSource.h"
 #include "IconProvider.h"
 #include "GeneralConfig.h"
+#include "ColorPicker.h"
 #include <QFile>
 #include <QDir>
 #include <QGuiApplication>
@@ -21,6 +22,7 @@
 #include <QFileSystemWatcher>
 #include <QStandardPaths>
 #include <QIcon>
+#include <QUrl>
 #include <LayerShellQt/Window>
 #include <LayerShellQt/Shell>
 #include <print>
@@ -64,6 +66,7 @@ int main(int argc, char* argv[]) {
     bool daemon_start = false;
     bool daemon_stop = false;
     bool cold_show = false;
+    bool open_picker = false;
     EntryModel::Mode mode = EntryModel::Mode::Standard;
     if (argc > 1) {
         const QString arg = QString::fromLocal8Bit(argv[1]);
@@ -98,6 +101,8 @@ int main(int argc, char* argv[]) {
                     "\tUnpins project from the projects mode.\n"
                     "    --list-projects\n"
                     "\tLists project from the projects mode.\n"
+                    "    --color-picker\n"
+                    "\tOpens the color picker window.\n"
                     "    --version\n"
                     "\tShows version metadata.\n"
                     "    --help\n"
@@ -142,6 +147,9 @@ int main(int argc, char* argv[]) {
             ProjectsSource::list_projects();
             return 0;
         }
+        else if (arg == "--color-picker") {
+            open_picker = true;
+        }
     }
 
     if (is_wsl()) {
@@ -166,7 +174,7 @@ int main(int argc, char* argv[]) {
             return 0;
         }
     }
-    else {
+    else if (!open_picker) {
         const QByteArray cmd = "toggle:" + EntryModel::mode_to_string(mode).toUtf8();
         if (try_send_command(cmd.constData())) {
             return 0;
@@ -353,6 +361,15 @@ int main(int argc, char* argv[]) {
         win->hide();
     });
 
+    ColorPicker* color_picker = nullptr;
+    auto show_picker = [&]() {
+        if (!color_picker) {
+            color_picker = new ColorPicker(&general_config, nullptr);
+        }
+        color_picker->show();
+        color_picker->requestActivate();
+    };
+
     QObject::connect(&server, &QLocalServer::newConnection, [&]() {
         while (auto* c = server.nextPendingConnection()) {
             QTimer::singleShot(2000, c, [c]() {
@@ -360,13 +377,14 @@ int main(int argc, char* argv[]) {
                     c->abort();
                 }
             });
-            QObject::connect(c, &QLocalSocket::readyRead, c, [c, &toggle, &quit, &controller]() {
+            QObject::connect(c, &QLocalSocket::readyRead, c,
+                             [c, &toggle, &quit, &controller, &show_picker]() {
                 const QByteArray msg = c->readAll().trimmed();
                 if (msg.isEmpty()) {
                     return;
                 }
                 if (msg.startsWith("toggle")) {
-                EntryModel::Mode m = EntryModel::Mode::Standard;
+                    EntryModel::Mode m = EntryModel::Mode::Standard;
                     if (msg.size() > 6 && msg.at(6) == ':') {
                         m = EntryModel::mode_from_string(QString::fromUtf8(msg.mid(7)));
                     }
@@ -377,6 +395,9 @@ int main(int argc, char* argv[]) {
                 }
                 else if (msg == "quit") {
                     quit();
+                }
+                else if (msg == "color-picker") {
+                    show_picker();
                 }
                 c->disconnectFromServer();
             });
@@ -393,6 +414,10 @@ int main(int argc, char* argv[]) {
         controller.request_reset();
         win->show();
         win->requestActivate();
+    }
+
+    if (open_picker) {
+        QTimer::singleShot(0, win, show_picker);
     }
 
     return app.exec();
