@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QVariantMap>
 #include <qhashfunctions.h>
 #include <qtmetamacros.h>
 
@@ -111,7 +112,7 @@ public:
 
     QString theme() const { return theme_; }
     QStringList theme_names() const;
-    QColor palette_color(const QString& theme_name, const QString& key) const;
+    Q_INVOKABLE QVariantMap theme_colors(const QString& theme_name) const;
 
     void reload();
 
@@ -126,12 +127,18 @@ private:
         QColor status_bar_bg, status_bar_fg, status_bar_pill;
     };
 
-    static const ThemePalette default_palette();
+    static const ThemePalette &default_palette();
     static const QHash<QString, ThemePalette> &builtin_themes();
 
     static ThemePalette palette_default();
     static ThemePalette palette_paperwhite();
     static ThemePalette palette_gruvbox();
+
+    static QString user_themes_dir();
+    void load_user_themes();
+    bool resolve_theme(const QString& name, ThemePalette& out) const;
+
+    QHash<QString, ThemePalette> user_themes_;
 
     QColor bg_ { QStringLiteral("#1f2335") };
     QColor bg_input_ { QStringLiteral("#1a1b26") };

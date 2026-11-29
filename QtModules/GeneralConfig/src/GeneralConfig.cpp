@@ -112,7 +112,7 @@ GeneralConfig::ThemePalette GeneralConfig::palette_paperwhite() {
     p.accent = QColor(QStringLiteral("#b58900"));
     p.status_bar_bg = QColor(QStringLiteral("#f0f0f0"));
     p.status_bar_fg = QColor(QStringLiteral("#333333"));
-    p.status_bar_pill = QColor(QStringLiteral("000000"));
+    p.status_bar_pill = QColor(QStringLiteral("#b58900"));
     return p;
 }
 
@@ -140,14 +140,101 @@ const QHash<QString, GeneralConfig::ThemePalette> &GeneralConfig::builtin_themes
     return themes;
 }
 
-const GeneralConfig::ThemePalette GeneralConfig::default_palette() {
+const GeneralConfig::ThemePalette &GeneralConfig::default_palette() {
     return builtin_themes()[QStringLiteral("default")];
+}
+
+QString GeneralConfig::user_themes_dir() {
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+           + "/ahoiplank/themes";
+}
+
+void GeneralConfig::load_user_themes() {
+    user_themes_.clear();
+
+    QDir dir(user_themes_dir());
+    if (!dir.exists()) {
+        return;
+    }
+
+    const QStringList files = dir.entryList({ QStringLiteral("*.json") }, QDir::Files);
+    for (const QString& file : files) {
+        const QString base = QFileInfo(file).completeBaseName();
+        if (base.isEmpty()) {
+            continue;
+        }
+
+        QFile f(dir.filePath(file));
+        if (!f.open(QIODevice::ReadOnly)) {
+            continue;
+        }
+        const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+        f.close();
+
+        const QJsonObject colors = root.value(QStringLiteral("colors")).toObject();
+        if (colors.isEmpty()) {
+            continue;
+        }
+
+        ThemePalette p = palette_default();
+        p.bg = color_or(colors, "bg", p.bg);
+        p.bg_input = color_or(colors, "bg_input", p.bg_input);
+        p.fg = color_or(colors, "fg", p.fg);
+        p.fg_dim = color_or(colors, "fg_dim", p.fg_dim);
+        p.border = color_or(colors, "border", p.border);
+        p.selection = color_or(colors, "selection", p.selection);
+        p.accent = color_or(colors, "accent", p.accent);
+        p.status_bar_bg = color_or(colors, "status_bar_bg", p.status_bar_bg);
+        p.status_bar_fg = color_or(colors, "status_bar_fg", p.status_bar_fg);
+        p.status_bar_pill = color_or(colors, "status_bar_pill", p.status_bar_pill);
+
+        user_themes_.insert(QStringLiteral("user_") + base, p);
+    }
+}
+
+bool GeneralConfig::resolve_theme(const QString& name, ThemePalette& out) const {
+    if (name.startsWith(QStringLiteral("user_"))) {
+        const auto it = user_themes_.find(name);
+        if (it == user_themes_.end()) {
+            return false;
+        }
+        out = it.value();
+        return true;
+    }
+    const auto it = builtin_themes().find(name);
+    if (it == builtin_themes().end()) {
+        return false;
+    }
+    out = it.value();
+    return true;
 }
 
 QStringList GeneralConfig::theme_names() const {
     QStringList names = builtin_themes().keys();
+    for (auto it = user_themes_.constBegin(); it != user_themes_.constEnd(); ++it) {
+        names.append(it.key());
+    }
     names.sort();
     return names;
+}
+
+QVariantMap GeneralConfig::theme_colors(const QString& theme_name) const {
+    QVariantMap m;
+    ThemePalette p;
+    if (!resolve_theme(theme_name, p)) {
+        return m;
+    }
+    m.insert(QStringLiteral("bg"), p.bg);
+    m.insert(QStringLiteral("bg_input"), p.bg_input);
+    m.insert(QStringLiteral("fg"), p.fg);
+    m.insert(QStringLiteral("fg_dim"), p.fg_dim);
+    m.insert(QStringLiteral("border"), p.border);
+    m.insert(QStringLiteral("selection"), p.selection);
+    m.insert(QStringLiteral("accent"), p.accent);
+    m.insert(QStringLiteral("status_bar_bg"), p.status_bar_bg);
+    m.insert(QStringLiteral("status_bar_fg"), p.status_bar_fg);
+    m.insert(QStringLiteral("status_bar_pill"), p.status_bar_pill);
+    return m;
 }
 
 GeneralConfig::GeneralConfig(QObject *parent) : QObject(parent) {
@@ -155,6 +242,8 @@ GeneralConfig::GeneralConfig(QObject *parent) : QObject(parent) {
 }
 
 void GeneralConfig::reload() {
+    load_user_themes();
+
     QColor bg { QStringLiteral("#1f2335") };
     QColor bg_input { QStringLiteral("#1a1b26") };
     QColor fg { QStringLiteral("#c0caf5") };
@@ -208,9 +297,8 @@ void GeneralConfig::reload() {
         if (!root.isEmpty()) {
             const QString theme_name = root.value(QStringLiteral("theme")).toString();
             if (!theme_name.isEmpty()) {
-                const auto it = builtin_themes().find(theme_name);
-                if (it != builtin_themes().end()) {
-                    const ThemePalette &p = it.value();
+                ThemePalette p;
+                if (resolve_theme(theme_name, p)) {
                     bg = p.bg;
                     bg_input = p.bg_input;
                     fg = p.fg;
@@ -355,44 +443,4 @@ bool GeneralConfig::generate_config_dotfile() {
         file.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
     }
     return true;
-}
-
-QColor GeneralConfig::palette_color(const QString& theme_name, const QString& key) const {
-    const auto it = builtin_themes().find(theme_name);
-    if (it == builtin_themes().end()) {
-        return {};
-    }
-
-    const ThemePalette& p = it.value();
-    if (key == "bg") {
-        return p.bg;
-    }
-    if (key == "bg_input") {
-        return p.bg_input;
-    }
-    if (key == "fg") {
-        return p.fg;
-    }
-    if (key == "fg_dim") {
-        return p.fg_dim;
-    }
-    if (key == "border") {
-        return p.border;
-    }
-    if (key == "selection") {
-        return p.selection;
-    }
-    if (key == "accent") {
-        return p.accent;
-    }
-    if (key == "status_bar_bg") {
-        return p.status_bar_bg;
-    }
-    if (key == "status_bar_fg") {
-        return p.status_bar_fg;
-    }
-    if (key == "status_bar_pill") {
-        return p.status_bar_pill;
-    }
-    return {};
 }

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 
 Window {
     id: picker_win
@@ -8,39 +7,64 @@ Window {
     height: theme.screen_height
     flags: Qt.FramelessWindowHint
     color: "transparent"
-    title: "Color picker"
+    title: "Theme picker"
     visible: false
 
-    readonly property bool bar_on_top: theme.status_bar_position !== "bottom"
-
-    // Resolve a palette color through the picker object.
-    // While a row is hovered, its key already reports the previewed value
-    // (the picker's set_color replaces the row value in place), so all
-    // binding below is straightforward.
-    function c(key, fallback) {
-        if (!picker) {
-            return fallback;
+    readonly property int previewIndex: {
+        if (!picker)
+            return -1;
+        const name = picker.previewedTheme;
+        if (name.length === 0)
+            return -1;
+        for (let i = 0; i < picker.count; ++i) {
+            if (picker.name_at(i) === name)
+                return i;
         }
-        const v = picker.color_for(key);
-        return v && v.length > 0 ? v : fallback;
+        return -1;
     }
 
-    readonly property string c_bg: c("bg", theme.bg)
-    readonly property string c_bg_input: c("bg_input", theme.bg_input)
-    readonly property string c_fg: c("fg", theme.fg)
-    readonly property string c_fg_dim: c("fg_dim", theme.fg_dim)
-    readonly property string c_border: c("border", theme.border)
-    readonly property string c_selection: c("selection", theme.selection)
-    readonly property string c_accent: c("accent", theme.accent)
-    readonly property string c_sbar_bg: c("status_bar_bg", theme.status_bar_bg)
-    readonly property string c_sbar_fg: c("status_bar_fg", theme.status_bar_fg)
-    readonly property string c_sbar_pill: c("status_bar_pill", theme.status_bar_pill)
+    readonly property string previewedBg: previewIndex >= 0 ? picker.bg_at(previewIndex) : theme.bg
+    readonly property string previewedBgInput: previewIndex >= 0 ? picker.bg_input_at(previewIndex) : theme.bg_input
+    readonly property string previewedFg: previewIndex >= 0 ? picker.fg_at(previewIndex) : theme.fg
+    readonly property string previewedFgDim: previewIndex >= 0 ? picker.fg_dim_at(previewIndex) : theme.fg_dim
+    readonly property string previewedBorder: previewIndex >= 0 ? picker.border_at(previewIndex) : theme.border
+    readonly property string previewedSelection: previewIndex >= 0 ? picker.selection_at(previewIndex) : theme.selection
+    readonly property string previewedAccent: previewIndex >= 0 ? picker.accent_at(previewIndex) : theme.accent
+
+    function previewIndexAt(row) {
+        if (!picker || row < 0 || row >= picker.count) {
+            return;
+        }
+        picker.hover_row(row);
+    }
+
+    function selectDefaultRow() {
+        if (!picker || picker.count <= 0) {
+            list.currentIndex = -1;
+            if (picker) {
+                picker.unhover_row();
+            }
+            return;
+        }
+
+        let target = 0;
+        for (let i = 0; i < picker.count; ++i) {
+            if (picker.is_current_at(i)) {
+                target = i;
+                break;
+            }
+        }
+
+        list.currentIndex = target;
+        list.positionViewAtIndex(target, ListView.Contain);
+        previewIndexAt(target);
+    }
 
     Rectangle {
         anchors.fill: parent
         radius: theme.radius_window
-        color: picker_win.c_bg
-        border.color: picker_win.c_border
+        color: picker_win.previewedBg
+        border.color: picker_win.previewedBorder
         border.width: theme.border_width
 
         Item {
@@ -48,42 +72,16 @@ Window {
             anchors.fill: parent
             anchors.margins: theme.layout_margin
 
-            StatusBar {
-                id: picker_bar
-                visible: theme.status_bar_visible
-                barStyle: theme.status_bar_style || "tmux"
-                mode: "standard"
-                modes: ["standard"]
-                background: picker_win.c_sbar_bg
-                foreground: picker_win.c_sbar_fg
-                accent: picker_win.c_sbar_pill
-                accentText: picker_win.c_bg
-                barHeight: theme.status_bar_height
-                radius: theme.radius_item
-                pillPadding: theme.status_bar_pill_padding
-                fontFamily: theme.font_family
-                fontSize: theme.font_size_comment
-                fontBold: theme.font_bold
-                x: 0
-                width: layout.width
-                y: picker_win.bar_on_top ? 0 : layout.height - height
-            }
-
             ColumnLayout {
                 spacing: theme.layout_spacing
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: picker_bar.visible ? picker_bar.bottom : parent.top
-                anchors.bottom: parent.bottom
-                anchors.topMargin: picker_bar.visible ? theme.status_bar_gap : 0
+                anchors.fill: parent
 
-                // --- search ---
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: searchInput.implicitHeight + 2 * theme.search_padding
                     radius: theme.radius_item
-                    color: picker_win.c_bg_input
-                    border.color: picker_win.c_border
+                    color: picker_win.previewedBgInput
+                    border.color: picker_win.previewedBorder
                     border.width: theme.border_width
 
                     TextInput {
@@ -91,193 +89,137 @@ Window {
                         anchors.fill: parent
                         anchors.margins: theme.search_padding
                         verticalAlignment: TextInput.AlignVCenter
-                        color: picker_win.c_fg_dim
+                        color: picker_win.previewedFgDim
                         font.family: theme.font_family
                         font.pixelSize: theme.font_size_search
                         font.bold: theme.font_bold
                         clip: true
                         selectByMouse: true
-                        onTextChanged: if (picker)
-                            picker.set_search_text(text)
+                        onTextChanged: {
+                            if (picker) {
+                                picker.set_search_text(text);
+                            }
+                            selectDefaultRow();
+                        }
 
                         Text {
                             anchors.fill: parent
                             verticalAlignment: Text.AlignVCenter
-                            text: "Filter colors…"
-                            color: picker_win.c_fg_dim
+                            text: "Filter themes…"
+                            color: picker_win.previewedFgDim
                             opacity: 0.5
                             font: searchInput.font
                             visible: searchInput.text.length === 0
                         }
 
                         Keys.onEscapePressed: picker_win.visible = false
+                        Keys.onDownPressed: {
+                            event.accepted = true;
+                            if (!picker || picker.count === 0)
+                                return;
+                            const next = list.currentIndex < 0 ? 0 : Math.min(picker.count - 1, list.currentIndex + 1);
+                            list.currentIndex = next;
+                            list.positionViewAtIndex(next, ListView.Contain);
+                            previewIndexAt(next);
+                        }
+                        Keys.onUpPressed: {
+                            event.accepted = true;
+                            if (!picker || picker.count === 0)
+                                return;
+                            const prev = list.currentIndex < 0 ? picker.count - 1 : Math.max(0, list.currentIndex - 1);
+                            list.currentIndex = prev;
+                            list.positionViewAtIndex(prev, ListView.Contain);
+                            previewIndexAt(prev);
+                        }
+                        Keys.onReturnPressed: {
+                            event.accepted = true;
+                            if (!picker || list.currentIndex < 0)
+                                return;
+                            picker.apply_row(list.currentIndex);
+                        }
+                        Keys.onEnterPressed: {
+                            event.accepted = true;
+                            if (!picker || list.currentIndex < 0)
+                                return;
+                            picker.apply_row(list.currentIndex);
+                        }
                     }
                 }
 
-                // --- rows ---
                 ListView {
                     id: list
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
                     model: picker ? picker.count : 0
+                    currentIndex: -1
                     boundsBehavior: Flickable.StopAtBounds
+                    highlightFollowsCurrentItem: true
+                    highlightMoveDuration: 100
 
                     delegate: Rectangle {
                         required property int index
 
-                        readonly property string colorKey: picker ? picker.key_at(index) : ""
-                        readonly property string colorValue: picker ? picker.value_at(index) : ""
-                        readonly property bool rowDirty: picker ? picker.dirty_at(index) : false
-                        readonly property bool rowHovered: picker ? picker.hovered_at(index) : false
+                        readonly property string themeName: picker ? picker.name_at(index) : ""
+                        readonly property bool isCurrent: picker ? picker.is_current_at(index) : false
 
                         width: list.width
                         height: theme.item_height
                         radius: theme.radius_item
-                        color: rowHovered ? picker_win.c_selection : "transparent"
+                        color: ListView.isCurrentItem ? picker_win.previewedSelection : "transparent"
 
-                        Rectangle {
-                            id: swatch
+                        Text {
                             anchors.left: parent.left
                             anchors.leftMargin: theme.item_padding
                             anchors.verticalCenter: parent.verticalCenter
-                            width: theme.icon_size
-                            height: theme.icon_size
-                            radius: theme.radius_item
-                            color: colorValue
-                            border.color: picker_win.c_border
-                            border.width: theme.border_width
-                        }
-
-                        Text {
-                            anchors.left: swatch.right
-                            anchors.leftMargin: theme.icon_spacing
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: colorKey
-                            color: picker_win.c_fg
+                            text: themeName
+                            color: picker_win.previewedFg
                             font.family: theme.font_family
                             font.pixelSize: theme.font_size_title
                             font.bold: theme.font_bold
                         }
 
                         Text {
-                            anchors.right: resetHint.left
-                            anchors.rightMargin: 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: colorValue
-                            color: rowDirty ? picker_win.c_accent : picker_win.c_fg_dim
-                            font.family: theme.font_family
-                            font.pixelSize: theme.font_size_comment
-                            font.bold: theme.font_bold
-                        }
-
-                        Text {
-                            id: resetHint
                             anchors.right: parent.right
                             anchors.rightMargin: theme.item_padding
                             anchors.verticalCenter: parent.verticalCenter
-                            text: rowDirty ? "revert" : ""
-                            visible: rowDirty
-                            color: picker_win.c_fg_dim
+                            text: isCurrent ? "current" : ""
+                            visible: isCurrent
+                            color: picker_win.previewedFgDim
                             font.family: theme.font_family
                             font.pixelSize: theme.font_size_comment
                             font.bold: theme.font_bold
                         }
 
-                        HoverHandler {
-                            onHoveredChanged: {
-                                if (!picker) {
-                                    return;
-                                }
-                                if (hovered) {
-                                    picker.hover_row(index);
-                                } else {
-                                    picker.unhover_row();
-                                }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: {
+                                list.currentIndex = index;
+                                previewIndexAt(index);
                             }
                         }
-
-                        TapHandler {
-                            onTapped: {
-                                if (!picker) {
-                                    return;
-                                }
-                                colorDialog.targetRow = index;
-                                colorDialog.initialColor = colorValue;
-                                colorDialog.open();
-                            }
-                        }
-
-                        TapHandler {
-                            acceptedButtons: Qt.RightButton
-                            onTapped: if (picker)
-                                picker.reset_row(index)
-                        }
-                    }
-
-                    HoverHandler {
-                        onHoveredChanged: if (!hovered && picker)
-                            picker.unhover_row()
                     }
                 }
 
-                // --- save bar ---
-                RowLayout {
+                Rectangle {
                     Layout.fillWidth: true
-                    spacing: theme.layout_spacing
+                    Layout.preferredHeight: theme.item_height
+                    radius: theme.radius_item
+                    color: picker_win.previewedBgInput
+                    border.color: picker_win.previewedBorder
+                    border.width: theme.border_width
 
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: theme.item_height
-                        radius: theme.radius_item
-                        color: picker_win.c_bg_input
-                        border.color: picker_win.c_border
-                        border.width: theme.border_width
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "Hover to preview · click to edit · right-click to revert"
-                            color: picker_win.c_fg_dim
-                            font.family: theme.font_family
-                            font.pixelSize: theme.font_size_comment
-                            font.bold: theme.font_bold
-                        }
-                    }
-
-                    Rectangle {
-                        Layout.preferredWidth: 120
-                        Layout.preferredHeight: theme.item_height
-                        radius: theme.radius_item
-                        color: picker_win.c_sbar_pill
-                        border.color: picker_win.c_border
-                        border.width: theme.border_width
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "Save"
-                            color: picker_win.c_bg
-                            font.family: theme.font_family
-                            font.pixelSize: theme.font_size_title
-                            font.bold: theme.font_bold
-                        }
-
-                        TapHandler {
-                            onTapped: if (picker)
-                                picker.save()
-                        }
+                    Text {
+                        anchors.centerIn: parent
+                        text: picker ? (picker.previewedTheme.length > 0 ? "Previewing: " + picker.previewedTheme + ". Enter to apply." : "No themes selected.") : "no picker"
+                        color: picker_win.previewedFgDim
+                        font.family: theme.font_family
+                        font.pixelSize: theme.font_size_comment
+                        font.bold: theme.font_bold
                     }
                 }
             }
         }
-    }
-
-    ColorDialog {
-        id: colorDialog
-        title: "Pick a color"
-        property int targetRow: -1
-        property string initialColor: "#ffffffff"
-        onAccepted: if (targetRow >= 0 && picker)
-            picker.set_color(targetRow, color.toString())
     }
 
     Shortcut {
@@ -287,17 +229,30 @@ Window {
 
     Connections {
         target: picker
-        function onSaveFailed(reason) {
-            console.warn("color picker:", reason);
+        function onApplyFailed(reason) {
+            console.warn("theme picker:", reason);
         }
-        function onSaved() {
+        function onThemeApplied(name) {
             picker_win.visible = false;
         }
         function onChanged() {
             if (picker) {
+                const prevIndex = list.currentIndex;
                 list.model = 0;
                 list.model = picker.count;
+                if (prevIndex >= 0 && prevIndex < picker.count) {
+                    list.currentIndex = prevIndex;
+                } else {
+                    selectDefaultRow();
+                }
             }
+        }
+    }
+
+    onVisibleChanged: {
+        if (visible) {
+            searchInput.forceActiveFocus();
+            selectDefaultRow();
         }
     }
 }
