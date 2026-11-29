@@ -1,8 +1,11 @@
 #pragma once
 
 #include <QColor>
+#include <QHash>
 #include <QObject>
 #include <QString>
+#include <QStringList>
+#include <QVariantMap>
 #include <qhashfunctions.h>
 #include <qtmetamacros.h>
 
@@ -56,6 +59,9 @@ class GeneralConfig : public QObject {
     Q_PROPERTY(QString terminal READ terminal NOTIFY changed)
     Q_PROPERTY(QString status_bar_style READ status_bar_style NOTIFY changed)
 
+    Q_PROPERTY(QString theme READ theme NOTIFY changed)
+    Q_PROPERTY(QStringList theme_names READ theme_names CONSTANT)
+
 public:
     explicit GeneralConfig(QObject *parent = nullptr);
 
@@ -104,6 +110,10 @@ public:
     QString text_editor() const { return text_editor_; }
     QString terminal() const { return terminal_; }
 
+    QString theme() const { return theme_; }
+    QStringList theme_names() const;
+    Q_INVOKABLE QVariantMap theme_colors(const QString& theme_name) const;
+
     void reload();
 
     static bool generate_config_dotfile();
@@ -112,6 +122,24 @@ signals:
     void changed();
 
 private:
+    struct ThemePalette {
+        QColor bg, bg_input, fg, fg_dim, border, selection, accent;
+        QColor status_bar_bg, status_bar_fg, status_bar_pill;
+    };
+
+    static const ThemePalette &default_palette();
+    static const QHash<QString, ThemePalette> &builtin_themes();
+
+    static ThemePalette palette_default();
+    static ThemePalette palette_paperwhite();
+    static ThemePalette palette_gruvbox();
+
+    static QString user_themes_dir();
+    void load_user_themes();
+    bool resolve_theme(const QString& name, ThemePalette& out) const;
+
+    QHash<QString, ThemePalette> user_themes_;
+
     QColor bg_ { QStringLiteral("#1f2335") };
     QColor bg_input_ { QStringLiteral("#1a1b26") };
     QColor fg_ { QStringLiteral("#c0caf5") };
@@ -157,4 +185,6 @@ private:
     QString text_editor_ = "vim";
     QString terminal_ = "alacritty";
     QString status_bar_style_ = "tmux";
+
+    QString theme_ = QStringLiteral("default");
 };
