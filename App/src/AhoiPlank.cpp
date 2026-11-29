@@ -348,7 +348,7 @@ int main(int argc, char* argv[]) {
     ThemePicker* theme_picker = nullptr;
 
     auto picker_visible = [&]() -> bool {
-        return theme_picker && color_picker->window() && color_picker->window()->isVisible();
+        return theme_picker && theme_picker->window() && theme_picker->window()->isVisible();
     };
 
     auto close_picker = [&]() {
