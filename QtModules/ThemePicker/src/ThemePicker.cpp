@@ -1,4 +1,4 @@
-#include "ColorPicker.h"
+#include "ThemePicker.h"
 #include "GeneralConfig.h"
 
 #include <QDebug>
@@ -16,12 +16,12 @@
 #include <QQuickWindow>
 #include <LayerShellQt/Window>
 
-QString ColorPicker::config_path() {
+QString ThemePicker::config_path() {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
            + "/ahoiplank/config.json";
 }
 
-QString ColorPicker::normalize_aarrggbb(const QString& s) {
+QString ThemePicker::normalize_aarrggbb(const QString& s) {
     QString str = s.trimmed();
     if (str.startsWith('#')) {
         str = str.mid(1);
@@ -50,109 +50,109 @@ QString ColorPicker::normalize_aarrggbb(const QString& s) {
     return QStringLiteral("#") + str.toLower();
 }
 
-ColorPicker::ColorPicker(GeneralConfig* config, QObject* parent)
+ThemePicker::ThemePicker(GeneralConfig* config, QObject* parent)
     : QObject(parent), config_(config) {
     reload_from_config();
 }
 
-ColorPicker::~ColorPicker() = default;
+ThemePicker::~ThemePicker() = default;
 
-QQuickWindow* ColorPicker::window() const {
+QQuickWindow* ThemePicker::window() const {
     return window_;
 }
 
-QString ColorPicker::name_at(int visible_row) const {
+QString ThemePicker::name_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).name;
 }
 
-QString ColorPicker::bg_at(int visible_row) const {
+QString ThemePicker::bg_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).bg;
 }
 
-QString ColorPicker::bg_input_at(int visible_row) const {
+QString ThemePicker::bg_input_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).bg_input;
 }
 
-QString ColorPicker::fg_at(int visible_row) const {
+QString ThemePicker::fg_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).fg;
 }
 
-QString ColorPicker::fg_dim_at(int visible_row) const {
+QString ThemePicker::fg_dim_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).fg_dim;
 }
 
-QString ColorPicker::border_at(int visible_row) const {
+QString ThemePicker::border_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).border;
 }
 
-QString ColorPicker::selection_at(int visible_row) const {
+QString ThemePicker::selection_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).selection;
 }
 
-QString ColorPicker::accent_at(int visible_row) const {
+QString ThemePicker::accent_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).accent;
 }
 
-QString ColorPicker::status_bar_bg_at(int visible_row) const {
+QString ThemePicker::status_bar_bg_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).status_bar_bg;
 }
 
-QString ColorPicker::status_bar_fg_at(int visible_row) const {
+QString ThemePicker::status_bar_fg_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).status_bar_fg;
 }
 
-QString ColorPicker::status_bar_pill_at(int visible_row) const {
+QString ThemePicker::status_bar_pill_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).status_bar_pill;
 }
 
-bool ColorPicker::is_current_at(int visible_row) const {
+bool ThemePicker::is_current_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return false;
     }
     return all_rows_.at(visible_.at(visible_row)).name == current_theme_;
 }
 
-bool ColorPicker::is_hovered_at(int visible_row) const {
+bool ThemePicker::is_hovered_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return false;
     }
     return all_rows_.at(visible_.at(visible_row)).name == previewed_theme_;
 }
 
-void ColorPicker::set_search_text(const QString& text) {
+void ThemePicker::set_search_text(const QString& text) {
     const QString t = text.trimmed();
     if (t == search_text_) {
         return;
@@ -162,7 +162,7 @@ void ColorPicker::set_search_text(const QString& text) {
     emit searchTextChanged();
 }
 
-void ColorPicker::hover_row(int visible_row) {
+void ThemePicker::hover_row(int visible_row) {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         unhover_row();
         return;
@@ -175,7 +175,7 @@ void ColorPicker::hover_row(int visible_row) {
     emit previewedThemeChanged();
 }
 
-void ColorPicker::unhover_row() {
+void ThemePicker::unhover_row() {
     if (previewed_theme_.isEmpty()) {
         return;
     }
@@ -183,7 +183,7 @@ void ColorPicker::unhover_row() {
     emit previewedThemeChanged();
 }
 
-void ColorPicker::apply_row(int visible_row) {
+void ThemePicker::apply_row(int visible_row) {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return;
     }
@@ -200,12 +200,12 @@ void ColorPicker::apply_row(int visible_row) {
     emit themeApplied(name);
 }
 
-void ColorPicker::reload_from_config() {
+void ThemePicker::reload_from_config() {
     current_theme_ = config_ ? config_->theme() : QStringLiteral("default");
     rebuild_index();
 }
 
-void ColorPicker::rebuild_index() {
+void ThemePicker::rebuild_index() {
     all_rows_.clear();
     visible_.clear();
 
@@ -225,7 +225,7 @@ void ColorPicker::rebuild_index() {
     emit changed();
 }
 
-void ColorPicker::add_row(const QString& name) {
+void ThemePicker::add_row(const QString& name) {
     if (!config_) {
         return;
     }
@@ -253,7 +253,7 @@ void ColorPicker::add_row(const QString& name) {
     all_rows_.append(r);
 }
 
-bool ColorPicker::write_theme(const QString& name) {
+bool ThemePicker::write_theme(const QString& name) {
     const QString path = config_path();
     QFile in(path);
     if (!in.open(QIODevice::ReadOnly)) {
@@ -273,7 +273,7 @@ bool ColorPicker::write_theme(const QString& name) {
     return out.commit();
 }
 
-void ColorPicker::ensure_window() {
+void ThemePicker::ensure_window() {
     if (window_) {
         return;
     }
@@ -283,10 +283,10 @@ void ColorPicker::ensure_window() {
     engine_->rootContext()->setContextProperty("theme", config_);
 
     engine_->loadFromModule(QStringLiteral("ahoiplankQml"),
-                            QStringLiteral("ColorPicker"));
+                            QStringLiteral("ThemePicker"));
 
     if (engine_->rootObjects().isEmpty()) {
-        qWarning() << "theme picker: failed to load ColorPicker.qml";
+        qWarning() << "theme picker: failed to load ThemePicker.qml";
         delete engine_;
         engine_ = nullptr;
         return;
@@ -317,7 +317,7 @@ void ColorPicker::ensure_window() {
     });
 }
 
-void ColorPicker::show() {
+void ThemePicker::show() {
     ensure_window();
     if (!window_) {
         return;
@@ -326,7 +326,7 @@ void ColorPicker::show() {
     window_->show();
 }
 
-void ColorPicker::requestActivate() {
+void ThemePicker::requestActivate() {
     ensure_window();
     if (!window_) {
         return;
@@ -334,7 +334,7 @@ void ColorPicker::requestActivate() {
     window_->requestActivate();
 }
 
-void ColorPicker::close() {
+void ThemePicker::close() {
     if (window_) {
         window_->close();
     }

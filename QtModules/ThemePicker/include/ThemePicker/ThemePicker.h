@@ -10,7 +10,7 @@ class QQmlApplicationEngine;
 class QQuickWindow;
 class GeneralConfig;
 
-class ColorPicker : public QObject {
+class ThemePicker : public QObject {
     Q_OBJECT
 
     Q_PROPERTY(QString searchText READ search_text WRITE set_search_text NOTIFY searchTextChanged)
@@ -19,8 +19,12 @@ class ColorPicker : public QObject {
     Q_PROPERTY(int count READ count NOTIFY changed)
 
 public:
-    explicit ColorPicker(GeneralConfig* config, QObject* parent = nullptr);
-    ~ColorPicker() override;
+    explicit ThemePicker(GeneralConfig* config, QObject* parent = nullptr);
+    ~ThemePicker() override;
+    ThemePicker(const ThemePicker&) = delete;
+    ThemePicker& operator=(const ThemePicker&) = delete;
+    ThemePicker(ThemePicker&&) noexcept = delete;
+    ThemePicker& operator=(ThemePicker&&) noexcept = delete;
 
     QString search_text() const { return search_text_; }
     QString previewed_theme() const { return previewed_theme_; }

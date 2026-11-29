@@ -112,7 +112,7 @@ GeneralConfig::ThemePalette GeneralConfig::palette_paperwhite() {
     p.accent = QColor(QStringLiteral("#b58900"));
     p.status_bar_bg = QColor(QStringLiteral("#f0f0f0"));
     p.status_bar_fg = QColor(QStringLiteral("#333333"));
-    p.status_bar_pill = QColor(QStringLiteral("#b58900"));
+    p.status_bar_pill = QColor(QStringLiteral("#000000"));
     return p;
 }
 

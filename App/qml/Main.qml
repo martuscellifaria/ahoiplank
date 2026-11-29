@@ -194,7 +194,7 @@ Window {
                                 return;
                             const prev = grid.currentIndex - columns;
                             grid.currentIndex = Math.max(prev, 0);
-                            grid.positionViewAtIndex(grid.currentIndex, GridView.Contain);
+                            grid.positionViewAtIndex(prev, GridView.Contain);
                         }
                         Keys.onPressed: event => {
                             if (event.modifiers & Qt.AltModifier) {
@@ -238,12 +238,10 @@ Window {
                         required property string exec
                         required property string comment
                         required property string icon
-
                         width: grid.cellWidth
                         height: grid.cellHeight
                         radius: theme.radius_item
                         color: GridView.isCurrentItem ? theme.selection : "transparent"
-
                         Image {
                             id: row_icon
                             anchors.left: parent.left
@@ -257,7 +255,6 @@ Window {
                             smooth: true
                             visible: status === Image.Ready
                         }
-
                         Text {
                             anchors.left: row_icon.right
                             anchors.leftMargin: theme.icon_spacing
@@ -272,7 +269,6 @@ Window {
                             font.bold: theme.font_bold
                             elide: Text.ElideRight
                         }
-
                         Text {
                             anchors.left: row_icon.right
                             anchors.leftMargin: theme.icon_spacing
@@ -288,7 +284,6 @@ Window {
                             elide: Text.ElideRight
                             visible: text.length > 0
                         }
-
                         MouseArea {
                             anchors.fill: parent
                             onClicked: app.launch(index, search.text)

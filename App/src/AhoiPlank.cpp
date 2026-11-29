@@ -4,7 +4,7 @@
 #include "ProjectsSource.h"
 #include "IconProvider.h"
 #include "GeneralConfig.h"
-#include "ColorPicker.h"
+#include "ThemePicker.h"
 #include <QFile>
 #include <QDir>
 #include <QGuiApplication>
@@ -78,7 +78,7 @@ int main(int argc, char* argv[]) {
             std::println("ahoiplank is a customizable launcher for Wayland centered on developer experience.\n"
                     "Navigate through the different modes with either [Alt+1-last defined mode] or [Tab/Backtab].\n"
                     "ahoiplank has two styles of status bars. You can pick a tmux-style (default) or a vim-style bar.\n"
-                    "You can find more at https://github.com/martuscellifaria/ahoiplank\n\n"
+                    "You can find more at https://github.com\n\n"
                     "Usage: ahoiplank [OPTIONAL], "
                     "where [OPTIONAL] is one among the following:\n"
                     "    --daemon-start\n"
@@ -101,8 +101,8 @@ int main(int argc, char* argv[]) {
                     "\tUnpins project from the projects mode.\n"
                     "    --list-projects\n"
                     "\tLists project from the projects mode.\n"
-                    "    --color-picker\n"
-                    "\tOpens the color picker window.\n"
+                    "    --theme-picker\n"
+                    "\tOpens the theme picker window.\n"
                     "    --version\n"
                     "\tShows version metadata.\n"
                     "    --help\n"
@@ -147,7 +147,7 @@ int main(int argc, char* argv[]) {
             ProjectsSource::list_projects();
             return 0;
         }
-        else if (arg == "--color-picker") {
+        else if (arg == "--theme-picker") {
             open_picker = true;
         }
     }
@@ -174,7 +174,13 @@ int main(int argc, char* argv[]) {
             return 0;
         }
     }
-    else if (!open_picker) {
+    else if (open_picker) {
+        if (try_send_command("theme-picker")) {
+            return 0;
+        }
+        cold_show = false;
+    }
+    else {
         const QByteArray cmd = "toggle:" + EntryModel::mode_to_string(mode).toUtf8();
         if (try_send_command(cmd.constData())) {
             return 0;
@@ -308,7 +314,6 @@ int main(int argc, char* argv[]) {
 
     GeneralConfig::generate_config_dotfile();
     BookmarksSource::generate_bookmarks_dotfile();
-
     QTimer::singleShot(0, win, apply_margins);
 
     QFileSystemWatcher config_watcher;
@@ -316,31 +321,61 @@ int main(int argc, char* argv[]) {
         QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
         + "/ahoiplank";
     const QString config_file = config_dir + "/config.json";
+    const QString themes_dir = config_dir + "/themes";
 
+    QDir().mkpath(themes_dir);
     config_watcher.addPath(config_dir);
+    config_watcher.addPath(themes_dir);
     if (QFile::exists(config_file)) {
         config_watcher.addPath(config_file);
     }
 
     auto reload_config = [&]() {
-        if (!QFile::exists(config_file)) {
-            return;
-        }
-        if (!config_watcher.files().contains(config_file)) {
+        if (!config_watcher.files().contains(config_file) && QFile::exists(config_file)) {
             config_watcher.addPath(config_file);
+        }
+        if (!config_watcher.directories().contains(themes_dir)) {
+            config_watcher.addPath(themes_dir);
         }
         general_config.reload();
     };
 
     QObject::connect(&config_watcher, &QFileSystemWatcher::fileChanged,
                      &general_config, reload_config);
-
     QObject::connect(&config_watcher, &QFileSystemWatcher::directoryChanged,
                      &general_config, reload_config);
+
+    ThemePicker* theme_picker = nullptr;
+
+    auto picker_visible = [&]() -> bool {
+        return theme_picker && color_picker->window() && color_picker->window()->isVisible();
+    };
+
+    auto close_picker = [&]() {
+        if (theme_picker) {
+            theme_picker->close();
+        }
+    };
+
+    auto toggle_picker = [&]() {
+        if (picker_visible()) {
+            close_picker();
+            return;
+        }
+        if (win->isVisible()) {
+            win->hide();
+        }
+        if (!theme_picker) {
+            theme_picker = new ThemePicker(&general_config, nullptr);
+        }
+        theme_picker->show();
+        theme_picker->requestActivate();
+    };
 
     auto toggle = [&]() {
         const bool show = !win->isVisible();
         if (show) {
+            close_picker();
             GeneralConfig::generate_config_dotfile();
             BookmarksSource::generate_bookmarks_dotfile();
             controller.set_text_editor(general_config.text_editor());
@@ -355,20 +390,12 @@ int main(int argc, char* argv[]) {
             win->hide();
         }
     };
+
     auto quit = [&]() { QCoreApplication::quit(); };
 
     QObject::connect(&controller, &EntryModel::dismissed, &app, [&]() {
         win->hide();
     });
-
-    ColorPicker* color_picker = nullptr;
-    auto show_picker = [&]() {
-        if (!color_picker) {
-            color_picker = new ColorPicker(&general_config, nullptr);
-        }
-        color_picker->show();
-        color_picker->requestActivate();
-    };
 
     QObject::connect(&server, &QLocalServer::newConnection, [&]() {
         while (auto* c = server.nextPendingConnection()) {
@@ -378,7 +405,7 @@ int main(int argc, char* argv[]) {
                 }
             });
             QObject::connect(c, &QLocalSocket::readyRead, c,
-                             [c, &toggle, &quit, &controller, &show_picker]() {
+                             [c, &toggle, &quit, &controller, &toggle_picker]() {
                 const QByteArray msg = c->readAll().trimmed();
                 if (msg.isEmpty()) {
                     return;
@@ -396,8 +423,8 @@ int main(int argc, char* argv[]) {
                 else if (msg == "quit") {
                     quit();
                 }
-                else if (msg == "color-picker") {
-                    show_picker();
+                else if (msg == "theme-picker") {
+                    toggle_picker();
                 }
                 c->disconnectFromServer();
             });
@@ -417,7 +444,7 @@ int main(int argc, char* argv[]) {
     }
 
     if (open_picker) {
-        QTimer::singleShot(0, win, show_picker);
+        QTimer::singleShot(0, win, toggle_picker);
     }
 
     return app.exec();

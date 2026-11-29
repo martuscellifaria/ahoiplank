@@ -1,4 +1,4 @@
 add_subdirectory(EntryModel)
 add_subdirectory(GeneralConfig)
 add_subdirectory(IconProvider)
-add_subdirectory(ColorPicker)
+add_subdirectory(ThemePicker)
