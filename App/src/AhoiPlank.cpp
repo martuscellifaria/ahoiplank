@@ -4,7 +4,7 @@
 #include "ProjectsSource.h"
 #include "IconProvider.h"
 #include "GeneralConfig.h"
-#include "ThemePicker.h"
+#include "ThemeSwitcher.h"
 #include <QFile>
 #include <QDir>
 #include <QGuiApplication>
@@ -249,7 +249,8 @@ int main(int argc, char* argv[]) {
     GeneralConfig general_config;
 
     QQmlApplicationEngine engine;
-    engine.addImageProvider("icon", new IconProvider);
+    IconProvider* icon_provider = new IconProvider;
+    engine.addImageProvider("icon", icon_provider);
     engine.rootContext()->setContextProperty("app", &controller);
     engine.rootContext()->setContextProperty("theme", &general_config);
 
@@ -345,7 +346,7 @@ int main(int argc, char* argv[]) {
     QObject::connect(&config_watcher, &QFileSystemWatcher::directoryChanged,
                      &general_config, reload_config);
 
-    ThemePicker* theme_picker = nullptr;
+    ThemeSwitcher* theme_picker = nullptr;
 
     auto picker_visible = [&]() -> bool {
         return theme_picker && theme_picker->window() && theme_picker->window()->isVisible();
@@ -366,7 +367,7 @@ int main(int argc, char* argv[]) {
             win->hide();
         }
         if (!theme_picker) {
-            theme_picker = new ThemePicker(&general_config, nullptr);
+            theme_picker = new ThemeSwitcher(&general_config, nullptr);
         }
         theme_picker->show();
         theme_picker->requestActivate();

@@ -1,4 +1,4 @@
-#include "ThemePicker.h"
+#include "ThemeSwitcher.h"
 #include "GeneralConfig.h"
 
 #include <QDebug>
@@ -16,12 +16,12 @@
 #include <QQuickWindow>
 #include <LayerShellQt/Window>
 
-QString ThemePicker::config_path() {
+QString ThemeSwitcher::config_path() {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
            + "/ahoiplank/config.json";
 }
 
-QString ThemePicker::normalize_aarrggbb(const QString& s) {
+QString ThemeSwitcher::normalize_aarrggbb(const QString& s) {
     QString str = s.trimmed();
     if (str.startsWith('#')) {
         str = str.mid(1);
@@ -50,109 +50,109 @@ QString ThemePicker::normalize_aarrggbb(const QString& s) {
     return QStringLiteral("#") + str.toLower();
 }
 
-ThemePicker::ThemePicker(GeneralConfig* config, QObject* parent)
+ThemeSwitcher::ThemeSwitcher(GeneralConfig* config, QObject* parent)
     : QObject(parent), config_(config) {
     reload_from_config();
 }
 
-ThemePicker::~ThemePicker() = default;
+ThemeSwitcher::~ThemeSwitcher() = default;
 
-QQuickWindow* ThemePicker::window() const {
+QQuickWindow* ThemeSwitcher::window() const {
     return window_;
 }
 
-QString ThemePicker::name_at(int visible_row) const {
+QString ThemeSwitcher::name_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).name;
 }
 
-QString ThemePicker::bg_at(int visible_row) const {
+QString ThemeSwitcher::bg_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).bg;
 }
 
-QString ThemePicker::bg_input_at(int visible_row) const {
+QString ThemeSwitcher::bg_input_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).bg_input;
 }
 
-QString ThemePicker::fg_at(int visible_row) const {
+QString ThemeSwitcher::fg_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).fg;
 }
 
-QString ThemePicker::fg_dim_at(int visible_row) const {
+QString ThemeSwitcher::fg_dim_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).fg_dim;
 }
 
-QString ThemePicker::border_at(int visible_row) const {
+QString ThemeSwitcher::border_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).border;
 }
 
-QString ThemePicker::selection_at(int visible_row) const {
+QString ThemeSwitcher::selection_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).selection;
 }
 
-QString ThemePicker::accent_at(int visible_row) const {
+QString ThemeSwitcher::accent_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).accent;
 }
 
-QString ThemePicker::status_bar_bg_at(int visible_row) const {
+QString ThemeSwitcher::status_bar_bg_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).status_bar_bg;
 }
 
-QString ThemePicker::status_bar_fg_at(int visible_row) const {
+QString ThemeSwitcher::status_bar_fg_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).status_bar_fg;
 }
 
-QString ThemePicker::status_bar_pill_at(int visible_row) const {
+QString ThemeSwitcher::status_bar_pill_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return {};
     }
     return all_rows_.at(visible_.at(visible_row)).status_bar_pill;
 }
 
-bool ThemePicker::is_current_at(int visible_row) const {
+bool ThemeSwitcher::is_current_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return false;
     }
     return all_rows_.at(visible_.at(visible_row)).name == current_theme_;
 }
 
-bool ThemePicker::is_hovered_at(int visible_row) const {
+bool ThemeSwitcher::is_hovered_at(int visible_row) const {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return false;
     }
     return all_rows_.at(visible_.at(visible_row)).name == previewed_theme_;
 }
 
-void ThemePicker::set_search_text(const QString& text) {
+void ThemeSwitcher::set_search_text(const QString& text) {
     const QString t = text.trimmed();
     if (t == search_text_) {
         return;
@@ -162,7 +162,7 @@ void ThemePicker::set_search_text(const QString& text) {
     emit searchTextChanged();
 }
 
-void ThemePicker::hover_row(int visible_row) {
+void ThemeSwitcher::hover_row(int visible_row) {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         unhover_row();
         return;
@@ -175,7 +175,7 @@ void ThemePicker::hover_row(int visible_row) {
     emit previewedThemeChanged();
 }
 
-void ThemePicker::unhover_row() {
+void ThemeSwitcher::unhover_row() {
     if (previewed_theme_.isEmpty()) {
         return;
     }
@@ -183,7 +183,7 @@ void ThemePicker::unhover_row() {
     emit previewedThemeChanged();
 }
 
-void ThemePicker::apply_row(int visible_row) {
+void ThemeSwitcher::apply_row(int visible_row) {
     if (visible_row < 0 || visible_row >= visible_.size()) {
         return;
     }
@@ -200,12 +200,12 @@ void ThemePicker::apply_row(int visible_row) {
     emit themeApplied(name);
 }
 
-void ThemePicker::reload_from_config() {
+void ThemeSwitcher::reload_from_config() {
     current_theme_ = config_ ? config_->theme() : QStringLiteral("default");
     rebuild_index();
 }
 
-void ThemePicker::rebuild_index() {
+void ThemeSwitcher::rebuild_index() {
     all_rows_.clear();
     visible_.clear();
 
@@ -225,7 +225,7 @@ void ThemePicker::rebuild_index() {
     emit changed();
 }
 
-void ThemePicker::add_row(const QString& name) {
+void ThemeSwitcher::add_row(const QString& name) {
     if (!config_) {
         return;
     }
@@ -253,7 +253,7 @@ void ThemePicker::add_row(const QString& name) {
     all_rows_.append(r);
 }
 
-bool ThemePicker::write_theme(const QString& name) {
+bool ThemeSwitcher::write_theme(const QString& name) {
     const QString path = config_path();
     QFile in(path);
     if (!in.open(QIODevice::ReadOnly)) {
@@ -273,7 +273,7 @@ bool ThemePicker::write_theme(const QString& name) {
     return out.commit();
 }
 
-void ThemePicker::ensure_window() {
+void ThemeSwitcher::ensure_window() {
     if (window_) {
         return;
     }
@@ -283,10 +283,10 @@ void ThemePicker::ensure_window() {
     engine_->rootContext()->setContextProperty("theme", config_);
 
     engine_->loadFromModule(QStringLiteral("ahoiplankQml"),
-                            QStringLiteral("ThemePicker"));
+                            QStringLiteral("ThemeSwitcher"));
 
     if (engine_->rootObjects().isEmpty()) {
-        qWarning() << "theme picker: failed to load ThemePicker.qml";
+        qWarning() << "theme picker: failed to load ThemeSwitcher.qml";
         delete engine_;
         engine_ = nullptr;
         return;
@@ -317,7 +317,7 @@ void ThemePicker::ensure_window() {
     });
 }
 
-void ThemePicker::show() {
+void ThemeSwitcher::show() {
     ensure_window();
     if (!window_) {
         return;
@@ -326,7 +326,7 @@ void ThemePicker::show() {
     window_->show();
 }
 
-void ThemePicker::requestActivate() {
+void ThemeSwitcher::requestActivate() {
     ensure_window();
     if (!window_) {
         return;
@@ -334,7 +334,7 @@ void ThemePicker::requestActivate() {
     window_->requestActivate();
 }
 
-void ThemePicker::close() {
+void ThemeSwitcher::close() {
     if (window_) {
         window_->close();
     }
