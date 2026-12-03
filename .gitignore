@@ -34,7 +34,7 @@ App/.qmlls.ini
 
 PKGBUILD
 .SRCINFO
-src/
+/src/
 pkg/
 *.pkg.tar.zst
 *.pkg.tar.xz

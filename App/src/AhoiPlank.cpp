@@ -4,6 +4,7 @@
 #include "ProjectsSource.h"
 #include "IconProvider.h"
 #include "GeneralConfig.h"
+#include "ThemeSwitcher.h"
 #include <QFile>
 #include <QDir>
 #include <QGuiApplication>
@@ -21,6 +22,7 @@
 #include <QFileSystemWatcher>
 #include <QStandardPaths>
 #include <QIcon>
+#include <QUrl>
 #include <LayerShellQt/Window>
 #include <LayerShellQt/Shell>
 #include <print>
@@ -64,6 +66,7 @@ int main(int argc, char* argv[]) {
     bool daemon_start = false;
     bool daemon_stop = false;
     bool cold_show = false;
+    bool open_switcher = false;
     EntryModel::Mode mode = EntryModel::Mode::Standard;
     if (argc > 1) {
         const QString arg = QString::fromLocal8Bit(argv[1]);
@@ -75,7 +78,7 @@ int main(int argc, char* argv[]) {
             std::println("ahoiplank is a customizable launcher for Wayland centered on developer experience.\n"
                     "Navigate through the different modes with either [Alt+1-last defined mode] or [Tab/Backtab].\n"
                     "ahoiplank has two styles of status bars. You can pick a tmux-style (default) or a vim-style bar.\n"
-                    "You can find more at https://github.com/martuscellifaria/ahoiplank\n\n"
+                    "You can find more at https://github.com\n\n"
                     "Usage: ahoiplank [OPTIONAL], "
                     "where [OPTIONAL] is one among the following:\n"
                     "    --daemon-start\n"
@@ -98,6 +101,8 @@ int main(int argc, char* argv[]) {
                     "\tUnpins project from the projects mode.\n"
                     "    --list-projects\n"
                     "\tLists project from the projects mode.\n"
+                    "    --theme-switcher\n"
+                    "\tOpens the theme switcher window.\n"
                     "    --version\n"
                     "\tShows version metadata.\n"
                     "    --help\n"
@@ -142,6 +147,9 @@ int main(int argc, char* argv[]) {
             ProjectsSource::list_projects();
             return 0;
         }
+        else if (arg == "--theme-switcher") {
+            open_switcher = true;
+        }
     }
 
     if (is_wsl()) {
@@ -165,6 +173,12 @@ int main(int argc, char* argv[]) {
         if (try_send_command("ping")) {
             return 0;
         }
+    }
+    else if (open_switcher) {
+        if (try_send_command("theme-switcher")) {
+            return 0;
+        }
+        cold_show = false;
     }
     else {
         const QByteArray cmd = "toggle:" + EntryModel::mode_to_string(mode).toUtf8();
@@ -235,7 +249,8 @@ int main(int argc, char* argv[]) {
     GeneralConfig general_config;
 
     QQmlApplicationEngine engine;
-    engine.addImageProvider("icon", new IconProvider);
+    IconProvider* icon_provider = new IconProvider;
+    engine.addImageProvider("icon", icon_provider);
     engine.rootContext()->setContextProperty("app", &controller);
     engine.rootContext()->setContextProperty("theme", &general_config);
 
@@ -300,7 +315,6 @@ int main(int argc, char* argv[]) {
 
     GeneralConfig::generate_config_dotfile();
     BookmarksSource::generate_bookmarks_dotfile();
-
     QTimer::singleShot(0, win, apply_margins);
 
     QFileSystemWatcher config_watcher;
@@ -308,31 +322,61 @@ int main(int argc, char* argv[]) {
         QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
         + "/ahoiplank";
     const QString config_file = config_dir + "/config.json";
+    const QString themes_dir = config_dir + "/themes";
 
+    QDir().mkpath(themes_dir);
     config_watcher.addPath(config_dir);
+    config_watcher.addPath(themes_dir);
     if (QFile::exists(config_file)) {
         config_watcher.addPath(config_file);
     }
 
     auto reload_config = [&]() {
-        if (!QFile::exists(config_file)) {
-            return;
-        }
-        if (!config_watcher.files().contains(config_file)) {
+        if (!config_watcher.files().contains(config_file) && QFile::exists(config_file)) {
             config_watcher.addPath(config_file);
+        }
+        if (!config_watcher.directories().contains(themes_dir)) {
+            config_watcher.addPath(themes_dir);
         }
         general_config.reload();
     };
 
     QObject::connect(&config_watcher, &QFileSystemWatcher::fileChanged,
                      &general_config, reload_config);
-
     QObject::connect(&config_watcher, &QFileSystemWatcher::directoryChanged,
                      &general_config, reload_config);
+
+    ThemeSwitcher* theme_switcher = nullptr;
+
+    auto switcher_visible = [&]() -> bool {
+        return theme_switcher && theme_switcher->window() && theme_switcher->window()->isVisible();
+    };
+
+    auto close_switcher = [&]() {
+        if (theme_switcher) {
+            theme_switcher->close();
+        }
+    };
+
+    auto toggle_switcher = [&]() {
+        if (switcher_visible()) {
+            close_switcher();
+            return;
+        }
+        if (win->isVisible()) {
+            win->hide();
+        }
+        if (!theme_switcher) {
+            theme_switcher = new ThemeSwitcher(&general_config, nullptr);
+        }
+        theme_switcher->show();
+        theme_switcher->requestActivate();
+    };
 
     auto toggle = [&]() {
         const bool show = !win->isVisible();
         if (show) {
+            close_switcher();
             GeneralConfig::generate_config_dotfile();
             BookmarksSource::generate_bookmarks_dotfile();
             controller.set_text_editor(general_config.text_editor());
@@ -347,6 +391,7 @@ int main(int argc, char* argv[]) {
             win->hide();
         }
     };
+
     auto quit = [&]() { QCoreApplication::quit(); };
 
     QObject::connect(&controller, &EntryModel::dismissed, &app, [&]() {
@@ -360,13 +405,14 @@ int main(int argc, char* argv[]) {
                     c->abort();
                 }
             });
-            QObject::connect(c, &QLocalSocket::readyRead, c, [c, &toggle, &quit, &controller]() {
+            QObject::connect(c, &QLocalSocket::readyRead, c,
+                             [c, &toggle, &quit, &controller, &toggle_switcher]() {
                 const QByteArray msg = c->readAll().trimmed();
                 if (msg.isEmpty()) {
                     return;
                 }
                 if (msg.startsWith("toggle")) {
-                EntryModel::Mode m = EntryModel::Mode::Standard;
+                    EntryModel::Mode m = EntryModel::Mode::Standard;
                     if (msg.size() > 6 && msg.at(6) == ':') {
                         m = EntryModel::mode_from_string(QString::fromUtf8(msg.mid(7)));
                     }
@@ -377,6 +423,9 @@ int main(int argc, char* argv[]) {
                 }
                 else if (msg == "quit") {
                     quit();
+                }
+                else if (msg == "theme-switcher") {
+                    toggle_switcher();
                 }
                 c->disconnectFromServer();
             });
@@ -393,6 +442,10 @@ int main(int argc, char* argv[]) {
         controller.request_reset();
         win->show();
         win->requestActivate();
+    }
+
+    if (open_switcher) {
+        QTimer::singleShot(0, win, toggle_switcher);
     }
 
     return app.exec();

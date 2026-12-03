@@ -1,6 +1,7 @@
 {
     "text_editor": "vim",
     "terminal": "alacritty",
+    "theme": "default",
     "style": {
         "screen_width": 640,
         "screen_height": 420,
@@ -32,20 +33,6 @@
         "font_size_title": 14,
         "font_size_comment": 11,
         "font_bold": false,
-        "columns": 1,
-
-        "colors": {
-            "bg":        "#1f2335",
-            "bg_input":  "#1a1b26",
-            "fg":        "#c0caf5",
-            "fg_dim":    "#a9b1d6",
-            "border":    "#7dcfff66",
-            "selection": "#7dcfff24",
-            "accent":    "#f7768e",
-
-            "status_bar_bg":   "#1a1b26",
-            "status_bar_fg":   "#c0caf5",
-            "status_bar_pill": "#7dcfff"
-        }
+        "columns": 1
     }
 }
