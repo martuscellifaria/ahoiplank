@@ -299,7 +299,7 @@ ahoiplank --help
 
 ## Config Dotfiles
 
-This repo also contains three example dotfiles. They are located at the `dotfiles/` directory, relative to the root of the repo once cloned.
+This repo also contains example dotfiles. They are located at the `dotfiles/` directory, relative to the root of the repo once cloned.
 The following does the trick.
 
 ```bash
@@ -307,11 +307,17 @@ mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/ahoiplank"
 cp dotfiles/ahoiplank/config.json "${XDG_CONFIG_HOME:-$HOME/.config}/ahoiplank/"
 ```
 
-## Theme switcher
+## Customizing
+
+`ahoiplank` has currently some style customization options. It creates `config.json` inside `$XDG_CONFIG_HOME/ahoiplank/` and then you can start tinkering with it.
+One example is placed at [`config.json`](dotfiles/ahoiplank/config.json).
+
+### Theme switcher
 
 For more personalization, you can run ahoiplank with the `--theme-switcher` flag. It loads all available themes (only three by default), and lets you select your favorite one. This repo's `dotfiles` directory also contains a selection of themes you can load at your `${XDG_CONFIG_HOME:-$HOME/.config}/ahoiplank/themes`. At the same manner, you can also create your own themes for it using the same template.
 
 ![ahoiplank theme swicher](readme_resources/ahoiplank-theme-switcher.gif)
+
 
 ## Screenshots
 
@@ -329,11 +335,6 @@ A few images of the six modes follow:
 
 ![ahoiplank scripts mode](readme_resources/ahoiplank-scripts-window.png)
 
-## Customizing
-
-Of course, since we are on Linux and using tiling window managers, the next step is having `dotfiles`.
-If you create `config.json` inside `$XDG_CONFIG_HOME/ahoiplank/`, you can start tinkering with it.
-This is also under development, how extensible it will be. You can see a config.json example at [`config.json`](dotfiles/ahoiplank/config.json).
 
 ## Installing on your system
 
