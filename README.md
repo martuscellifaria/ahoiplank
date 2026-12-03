@@ -21,6 +21,7 @@ Its features are:
 - vim/tmux-style status bar, configurable.
 - mode switcher with `Alt + index` or `Tab/Backtab`
 - for keeping the search bar editable, you can move through it char by char using `Ctrl + left/right`.
+- theme switcher, customizable through dotfiles
 
 Currently tested on `sway` and `hyprland`, but should work on other Wayland compositors as well.
 Distros tested were Ubuntu 26.04 and Arch Linux, both on x86_64 and aarch64.
@@ -257,7 +258,7 @@ The command is stored in a new dotfile `$XDG_HOME_CONFIG/ahoiplank/scripts.json`
         {
             "icon": "utilities-terminal",
             "name": "python3",
-            "persistent_terminal": true,
+            "persistent_terminal": false,
             "script": "python3"
         }
     ]
@@ -266,6 +267,9 @@ The command is stored in a new dotfile `$XDG_HOME_CONFIG/ahoiplank/scripts.json`
 
 You can then change its name and/or if you want that the terminal instance persists when the script you ran finishes.
 
+Additionaly you can pass `--persistent` as a flag to the search bar like this:
+
+![ahoiplank persistent script](readme_resources/ahoiplank-persistent-script.gif)
 
 ## Running the daemon on background
 
@@ -302,6 +306,12 @@ The following does the trick.
 mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/ahoiplank"
 cp dotfiles/ahoiplank/config.json "${XDG_CONFIG_HOME:-$HOME/.config}/ahoiplank/"
 ```
+
+## Theme switcher
+
+For more personalization, you can run ahoiplank with the `--theme-switcher` flag. It loads all available themes (only three by default), and lets you select your favorite one. This repo's `dotfiles` directory also contains a selection of themes you can load at your `${XDG_CONFIG_HOME:-$HOME/.config}/ahoiplank/themes`. At the same manner, you can also create your own themes for it using the same template.
+
+![ahoiplank theme swicher](readme_resources/ahoiplank-theme-switcher.gif)
 
 ## Screenshots
 

@@ -66,7 +66,7 @@ int main(int argc, char* argv[]) {
     bool daemon_start = false;
     bool daemon_stop = false;
     bool cold_show = false;
-    bool open_picker = false;
+    bool open_switcher = false;
     EntryModel::Mode mode = EntryModel::Mode::Standard;
     if (argc > 1) {
         const QString arg = QString::fromLocal8Bit(argv[1]);
@@ -101,8 +101,8 @@ int main(int argc, char* argv[]) {
                     "\tUnpins project from the projects mode.\n"
                     "    --list-projects\n"
                     "\tLists project from the projects mode.\n"
-                    "    --theme-picker\n"
-                    "\tOpens the theme picker window.\n"
+                    "    --theme-switcher\n"
+                    "\tOpens the theme switcher window.\n"
                     "    --version\n"
                     "\tShows version metadata.\n"
                     "    --help\n"
@@ -147,8 +147,8 @@ int main(int argc, char* argv[]) {
             ProjectsSource::list_projects();
             return 0;
         }
-        else if (arg == "--theme-picker") {
-            open_picker = true;
+        else if (arg == "--theme-switcher") {
+            open_switcher = true;
         }
     }
 
@@ -174,8 +174,8 @@ int main(int argc, char* argv[]) {
             return 0;
         }
     }
-    else if (open_picker) {
-        if (try_send_command("theme-picker")) {
+    else if (open_switcher) {
+        if (try_send_command("theme-switcher")) {
             return 0;
         }
         cold_show = false;
@@ -346,37 +346,37 @@ int main(int argc, char* argv[]) {
     QObject::connect(&config_watcher, &QFileSystemWatcher::directoryChanged,
                      &general_config, reload_config);
 
-    ThemeSwitcher* theme_picker = nullptr;
+    ThemeSwitcher* theme_switcher = nullptr;
 
-    auto picker_visible = [&]() -> bool {
-        return theme_picker && theme_picker->window() && theme_picker->window()->isVisible();
+    auto switcher_visible = [&]() -> bool {
+        return theme_switcher && theme_switcher->window() && theme_switcher->window()->isVisible();
     };
 
-    auto close_picker = [&]() {
-        if (theme_picker) {
-            theme_picker->close();
+    auto close_switcher = [&]() {
+        if (theme_switcher) {
+            theme_switcher->close();
         }
     };
 
-    auto toggle_picker = [&]() {
-        if (picker_visible()) {
-            close_picker();
+    auto toggle_switcher = [&]() {
+        if (switcher_visible()) {
+            close_switcher();
             return;
         }
         if (win->isVisible()) {
             win->hide();
         }
-        if (!theme_picker) {
-            theme_picker = new ThemeSwitcher(&general_config, nullptr);
+        if (!theme_switcher) {
+            theme_switcher = new ThemeSwitcher(&general_config, nullptr);
         }
-        theme_picker->show();
-        theme_picker->requestActivate();
+        theme_switcher->show();
+        theme_switcher->requestActivate();
     };
 
     auto toggle = [&]() {
         const bool show = !win->isVisible();
         if (show) {
-            close_picker();
+            close_switcher();
             GeneralConfig::generate_config_dotfile();
             BookmarksSource::generate_bookmarks_dotfile();
             controller.set_text_editor(general_config.text_editor());
@@ -406,7 +406,7 @@ int main(int argc, char* argv[]) {
                 }
             });
             QObject::connect(c, &QLocalSocket::readyRead, c,
-                             [c, &toggle, &quit, &controller, &toggle_picker]() {
+                             [c, &toggle, &quit, &controller, &toggle_switcher]() {
                 const QByteArray msg = c->readAll().trimmed();
                 if (msg.isEmpty()) {
                     return;
@@ -424,8 +424,8 @@ int main(int argc, char* argv[]) {
                 else if (msg == "quit") {
                     quit();
                 }
-                else if (msg == "theme-picker") {
-                    toggle_picker();
+                else if (msg == "theme-switcher") {
+                    toggle_switcher();
                 }
                 c->disconnectFromServer();
             });
@@ -444,8 +444,8 @@ int main(int argc, char* argv[]) {
         win->requestActivate();
     }
 
-    if (open_picker) {
-        QTimer::singleShot(0, win, toggle_picker);
+    if (open_switcher) {
+        QTimer::singleShot(0, win, toggle_switcher);
     }
 
     return app.exec();
