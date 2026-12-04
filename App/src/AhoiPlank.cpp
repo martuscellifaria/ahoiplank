@@ -322,6 +322,9 @@ int main(int argc, char* argv[]) {
         QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
         + "/ahoiplank";
     const QString config_file = config_dir + "/config.json";
+    const QString scripts_file   = config_dir + "/scripts.json";
+    const QString bookmarks_file = config_dir + "/bookmarks.json";
+
     const QString themes_dir = config_dir + "/themes";
 
     QDir().mkpath(themes_dir);
@@ -330,15 +333,27 @@ int main(int argc, char* argv[]) {
     if (QFile::exists(config_file)) {
         config_watcher.addPath(config_file);
     }
-
+    if (QFile::exists(scripts_file)) {
+        config_watcher.addPath(scripts_file);
+    }
+    if (QFile::exists(bookmarks_file)) {
+        config_watcher.addPath(bookmarks_file);
+    }
     auto reload_config = [&]() {
         if (!config_watcher.files().contains(config_file) && QFile::exists(config_file)) {
             config_watcher.addPath(config_file);
+        }
+        if (!config_watcher.files().contains(scripts_file) && QFile::exists(scripts_file)) {
+            config_watcher.addPath(scripts_file);
+        }
+        if (!config_watcher.files().contains(bookmarks_file) && QFile::exists(bookmarks_file)) {
+            config_watcher.addPath(bookmarks_file);
         }
         if (!config_watcher.directories().contains(themes_dir)) {
             config_watcher.addPath(themes_dir);
         }
         general_config.reload();
+        controller.reload();
     };
 
     QObject::connect(&config_watcher, &QFileSystemWatcher::fileChanged,
