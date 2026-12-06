@@ -15,7 +15,7 @@ Its features are:
 - bookmarks mode for opening bookmarks on the browser
 - dotfiles mode for opening your dotfiles on your favorite terminal and terminal-based text editor
 - ssh mode for starting remote sessions on a separate terminal
-- projects mode for jumping to your pinned working projects
+- projects mode for jumping to your projects containing a .git directory
 - scripts mode for running custom scripts on a terminal
 - instant toggling after warmup
 - vim/tmux-style status bar, configurable.
@@ -211,35 +211,12 @@ It will read all directories inside `$XDG_CONFIG_HOME`. You will then be able to
 ahoiplank --projects
 ```
 
-It will read all pinned projects inside `$XDG_CONFIG_HOME/ahoiplank/projects.json`. Then can you get back to work on them.
-
-#### Pinning projects
-
-This is a tiny CLI feature that lets you add projects instead of manually adding entries to your `projects.json` dotfile.
-You just need to go where your working project is located and then use the command:
+It will read all directories containing a .git subdirectory at their root (so no subdirs from like node_modules or similar get into the list). By pressing enter, you will start the project on your configured editor. The repositories get cached on `$XDG_CACHE_HOME/ahoiplank/projects.json` and are then reloaded when the daemon starts or by running:
 
 ```bash
-ahoiplank --pin-project
+ahoiplank --refresh-projects
 ```
 
-After you are done with it, you can unpin it or remove manually from `projects.json`:
-
-```bash
-ahoiplank --unpin-project <Your-Project-Name>
-```
-
-You can list your projects by running
-
-```bash
-ahoiplank --list-projects
-```
-
-It will return output something like:
-```
-NAME            PATH
-ahoiplank       /home/alex/Projekte/AhoiPlank
-ahoicpp.nvim    /home/alex/Projekte/ahoicpp.nvim
-```
 
 ### Scripts
 

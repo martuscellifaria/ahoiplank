@@ -95,12 +95,8 @@ int main(int argc, char* argv[]) {
                     "\tOpens the launcher in projects mode.\n"
                     "    --scripts\n"
                     "\tOpens the launcher in scripts mode.\n"
-                    "    --pin-project\n"
-                    "\tPins project to be displayed at projects mode.\n"
-                    "    --unpin-project <project-name>\n"
-                    "\tUnpins project from the projects mode.\n"
-                    "    --list-projects\n"
-                    "\tLists project from the projects mode.\n"
+                    "    --refresh-projects\n"
+                    "\tRefreshes cache of git repositories identified as projects.\n"
                     "    --theme-switcher\n"
                     "\tOpens the theme switcher window.\n"
                     "    --version\n"
@@ -130,21 +126,8 @@ int main(int argc, char* argv[]) {
         else if (arg == "--scripts") {
             mode = EntryModel::Mode::Scripts;
         }
-        else if (arg == "--pin-project") {
-            ProjectsSource::pin_project();
-            return 0;
-        }
-        else if (arg == "--unpin-project") {
-            if (argc > 2) {
-                const QString project_name = QString::fromLocal8Bit(argv[2]);
-                ProjectsSource::unpin_project(project_name);
-                return 0;
-            }
-            ProjectsSource::unpin_project();
-            return 0;
-        }
-        else if (arg == "--list-projects") {
-            ProjectsSource::list_projects();
+        else if (arg == "--refresh-projects") {
+            ProjectsSource::refresh_cache();
             return 0;
         }
         else if (arg == "--theme-switcher") {
