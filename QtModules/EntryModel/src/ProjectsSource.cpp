@@ -27,13 +27,13 @@ static QString projects_cache_path() {
 QVector<Entry> ProjectsSource::loaded_projects_{};
 
 static bool prune_name(const QString& name) {
-    static constexpr std::array<std::string_view, 93> GIT_SKIP = {
+    static constexpr std::array<std::string_view, 94> GIT_SKIP = {
         ".cache", ".local", ".local/share/Trash", ".config",
         ".var", ".var/app", ".flatpak", ".snap", ".steam", ".steamapps",
         ".local/share/Steam", ".local/share/lutris",
         ".mozilla", ".thunderbird", ".config/google-chrome",
         ".config/chromium", ".config/BraveSoftware", ".config/microsoft-edge",
-        ".config/vivaldi", ".config/opera",
+        ".config/vivaldi", ".config/opera", ".oh-my-zsh",
         ".vscode", ".vscode-server", ".vscode-oss", ".config/Code",
         ".config/Code - OSS", ".config/VSCodium", ".config/JetBrains",
         ".config/sublime-text", ".config/gedit", ".config/emacs", ".emacs.d",
@@ -58,8 +58,13 @@ static bool prune_name(const QString& name) {
     return false;
 }
 
-void scan_dir(const std::filesystem::path& root, std::vector<std::filesystem::path>& found, std::mutex& mtx) {
+static void scan_dir(const std::filesystem::path& root, std::vector<std::filesystem::path>& found, std::mutex& mtx) {
     std::error_code ec;
+    if (std::filesystem::exists(root / ".git", ec)) {
+        std::lock_guard<std::mutex> lock(mtx);
+        found.emplace_back(root);
+        return;
+    }
     for (auto it = std::filesystem::recursive_directory_iterator(root,
                 std::filesystem::directory_options::skip_permission_denied, ec);
          !ec && it != std::filesystem::recursive_directory_iterator();
@@ -83,11 +88,50 @@ void scan_dir(const std::filesystem::path& root, std::vector<std::filesystem::pa
     }
 }
 
+
+
 QVector<Entry> ProjectsSource::load() {
     if (loaded_projects_.empty()) {
         refresh_cache();
+        return loaded_projects_;
+    }
+    QVector<Entry> fresh;
+    if (read_cache_into(fresh)) {
+        loaded_projects_ = std::move(fresh);
+    }
+    else {
+        refresh_cache();
     }
     return loaded_projects_;
+}
+
+bool ProjectsSource::read_cache_into(QVector<Entry>& out) {
+    QFile f(projects_cache_path());
+    if (!f.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    QJsonParseError perr{};
+    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &perr);
+    if (perr.error != QJsonParseError::NoError || !doc.isObject()) {
+        return false;
+    }
+    const QJsonArray arr = doc.object().value("projects").toArray();
+    out.clear();
+    out.reserve(arr.size());
+    for (const QJsonValue& v : arr) {
+        const QJsonObject o = v.toObject();
+        Entry e;
+        e.name = o.value("name").toString();
+        e.lower_name = e.name.toLower();
+        e.id = o.value("path").toString();
+        e.exec = e.id;
+        e.comment = e.id;
+        e.icon = o.value("icon").toString(QStringLiteral("folder"));
+        if (!e.id.isEmpty()) {
+            out.push_back(std::move(e));
+        }
+    }
+    return true;
 }
 
 void ProjectsSource::refresh_cache() {
@@ -104,7 +148,10 @@ void ProjectsSource::refresh_cache() {
     QVector<std::filesystem::path> top;
     for (const QFileInfo& fi : home_dir.entryInfoList(
                 QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden, QDir::Name)) {
-        if (prune_name(fi.fileName())) {
+        const auto p = std::filesystem::path(fi.absoluteFilePath().toStdString());
+        std::error_code ec;
+
+        if (fi.fileName().startsWith('.') || (!std::filesystem::exists(p / ".git", ec) && prune_name(fi.fileName()))) {
             continue;
         }
         top.append(std::filesystem::path(fi.absoluteFilePath().toStdString()));

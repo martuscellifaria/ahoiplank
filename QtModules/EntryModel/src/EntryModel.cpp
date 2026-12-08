@@ -134,7 +134,7 @@ EntryModel::EntryModel(QObject* parent) : QAbstractListModel(parent) {
     flush_timer_->setInterval(30'000);
     QObject::connect(flush_timer_, &QTimer::timeout, this, &EntryModel::flush_frecency);
 
-    rebuild();
+    reload();
 }
 
 EntryModel::~EntryModel() {
@@ -174,7 +174,7 @@ void EntryModel::set_mode(const Mode& mode) {
         return;
     }
     mode_ = mode;
-    rebuild();
+    reload();
     emit modeChanged();
 }
 
@@ -184,7 +184,7 @@ void EntryModel::set_mode(const QString& mode_string) {
         return;
     }
     mode_ = mode;
-    rebuild();
+    reload();
     emit modeChanged();
 }
 
@@ -208,15 +208,11 @@ QString EntryModel::mode_placeholder() const {
     return QStringLiteral("Search…");
 }
 
-void EntryModel::reload() {
-    rebuild();
-}
-
 void EntryModel::request_reset() {
     emit resetRequested();
 }
 
-void EntryModel::rebuild() {
+void EntryModel::reload() {
     current_filter_.clear();
 
     beginResetModel();

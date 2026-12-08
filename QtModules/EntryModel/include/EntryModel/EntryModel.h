@@ -157,7 +157,6 @@ signals:
     void errorOccurred(const QString& message);
 
 private:
-    void rebuild();
     void resort();
     void apply_filter_diff(const QVector<int>& new_idx);
     QString id_for(const Entry& e) const;
